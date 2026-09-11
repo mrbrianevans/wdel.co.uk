@@ -58,11 +58,24 @@ By "live integration", we mean an initial load of the current state of data, as 
 
 The available data includes a list of all uk registered companies with their profile information, documents filed, appointed officers (directors), persons with significant control (beneficial owners), insolvency cases and charges/mortgages.
 
+The below case study's show Brian's previous work with Companies House data for UK businesses.
+
 ### Case study - Companies Warehouse built for Optimal Compliance
 
 When: 2024
 Platform: AWS
 Datasets: Companies, Officers, Persons with significant control
+
+Optimal Compliance was using a Python script to perform long overnight crawls of the Companies House API to source marketing leads.
+While this approach did yield successful leads, it was cumbersome to run and required constant engineer involvement to operate.
+
+To solve this challenge in a more elegant way, Brian built ETL pipelines to ingest Companies House data, including companies, officers, PSCs and insolvencies into a search engine and database for Optimal Compliance.
+This included loading the bulk products for companies, officers and PSCs, and then connecting to the Companies House Streaming API for ongoing updates.
+The system built served internal search use cases and was also sold as a paid SaaS product to other firms.
+Brian built a frontend for searching for companies by various attributes, like industry, location, financials and the age of the company and owners.
+
+The technical design of the system used AWS Step Functions for orchestration, AWS Lambda serverless compute for ingest pipeline steps such as retrieving and normalising an input data set and then another step for loading any normalised data into the database.
+The persistent data store was DynamoDB - a highly scalable and cheap NoSQL database built by AWS. This was then replicated to Elasticsearch to serve rich search queries.
 
 ### Case study - Filing Deadlines built for Somerset Accountancy Services
 
