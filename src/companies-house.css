@@ -23,6 +23,23 @@ main > section + section {
   background: #fff;
 }
 
+a.case-study {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.case-study:hover {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: inherit;
+}
+
+a.case-study:focus-visible {
+  outline: 2px solid #14532d;
+  outline-offset: 3px;
+}
+
 .case-study-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
