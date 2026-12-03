@@ -96,22 +96,3 @@ a.case-study:focus-visible {
 .cta h2 {
   margin-top: 0;
 }
-
-a.contact-email {
-  display: inline-block;
-  margin: 0.35rem 0 0.15rem;
-  padding: 0.65rem 0.95rem;
-  background: #14532d;
-  color: #fff;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-a.contact-email:hover {
-  background: #166534;
-}
-
-a.contact-email:focus-visible {
-  outline: 2px solid #14532d;
-  outline-offset: 3px;
-}
