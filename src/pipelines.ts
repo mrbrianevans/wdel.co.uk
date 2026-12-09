@@ -613,8 +613,8 @@ const nodes: NodeSpec[] = [
   }),
   card({
     id: "pubsub",
-    x: 968,
-    y: 66,
+    x: 900,
+    y: 345,
     w: 150,
     h: 54,
     lanes: ["paycircle"],
@@ -822,27 +822,27 @@ const edges: EdgeSpec[] = [
     lanes: ["paycircle"],
     color: laneColor.paycircle,
   },
-  { id: "diff-pubsub", d: "M 1053 222 L 1053 120", lanes: ["paycircle"], color: colors.event },
+  { id: "diff-pubsub", d: "M 1036 310 L 1036 345", lanes: ["paycircle"], color: colors.event },
   {
     id: "fan-1",
-    d: "M 1118 93 C 1140 93 1146 74 1168 74",
+    d: "M 1050 372 C 1072 372 1078 353 1100 353",
     lanes: ["paycircle"],
     color: colors.event,
   },
-  { id: "fan-2", d: "M 1118 93 L 1168 93", lanes: ["paycircle"], color: colors.event },
+  { id: "fan-2", d: "M 1050 372 L 1100 372", lanes: ["paycircle"], color: colors.event },
   {
     id: "fan-3",
-    d: "M 1118 93 C 1140 93 1146 112 1168 112",
+    d: "M 1050 372 C 1072 372 1078 391 1100 391",
     lanes: ["paycircle"],
     color: colors.event,
   },
   {
     id: "trigger",
-    d: "M 968 93 L 735 93 Q 723 93 723 105 L 723 360 Q 723 372 711 372 L 432 372 Q 420 372 420 360 L 420 294",
+    d: "M 900 372 L 432 372 Q 420 372 420 360 L 420 294",
     lanes: ["paycircle"],
     color: colors.trigger,
     label: "workflow stage → submitted",
-    labelAt: 0.75,
+    labelAt: 0.48,
   },
 
   /* Alphatax */
@@ -994,13 +994,13 @@ function renderLabels(layer: SVGGElement): void {
     })
     .join("");
 
-  const fanEnds = [74, 93, 112]
-    .map((y) => `<circle cx="1171" cy="${y}" r="3.5" fill="${colors.event}" opacity="0.6" />`)
+  const fanEnds = [353, 372, 391]
+    .map((y) => `<circle cx="1103" cy="${y}" r="3.5" fill="${colors.event}" opacity="0.6" />`)
     .join("");
   layer.innerHTML = `${markup}
     <g data-lanes="paycircle">
       ${fanEnds}
-      <text class="t-meta" x="1182" y="97">Subscribers</text>
+      <text class="t-meta" x="1103" y="412" text-anchor="middle">Subscribers</text>
     </g>`;
 }
 
