@@ -29,9 +29,7 @@
         </p>
         <p>
           This is a real implementation of the
-          <a href="warehouse.html">Accountancy Enterprise Data Warehouse</a>: an hourly API crawl,
-          staggered full-table copies from a legacy database, and real-time replication from
-          practice management.
+          <a href="warehouse.html">Accountancy Enterprise Data Warehouse</a>.
         </p>
       </header>
 
@@ -84,117 +82,9 @@
           <figcaption class="pipeline-hint">
             Hover over or tap any component for details.
             <span class="scroll-hint">Scroll sideways to see the whole diagram.</span>
-            Simplified for clarity; the animation's timings are sped up.
+            Simplified for clarity.
           </figcaption>
         </figure>
-
-        <article>
-          <section
-            class="pipeline-section"
-            aria-labelledby="paycircle-heading"
-            style="--lane: #db2d72; --lane-tint: #fdf2f8"
-          >
-            <h2 id="paycircle-heading">PayCircle</h2>
-            <p class="cadence">Hourly API crawl, with event-driven follow-ups</p>
-            <p>
-              Every hour, an Airflow DAG crawls the complete list of client companies in the
-              PayCircle payroll platform. It makes an HTTP request to the API, using an API key from
-              Google Secret Manager, and saves the raw response to a JSON file in Cloud Storage.
-            </p>
-            <p>
-              The <code>ingest_data</code> task group then loads the file into BigQuery and produces
-              events for companies with updates. When a company's workflow stage changes to
-              submitted, another DAG is triggered to crawl the final pay run details for that pay
-              period.
-            </p>
-          </section>
-
-          <section
-            class="pipeline-section"
-            aria-labelledby="ingest-heading"
-            style="--lane: #db2d72; --lane-tint: #fdf2f8"
-          >
-            <h2 id="ingest-heading">The <code>ingest_data</code> task group</h2>
-            <p class="cadence">Reused by most of the Airflow ingestion DAGs</p>
-            <p>
-              A reusable task group that takes a data file saved in Cloud Storage, in JSON, CSV or
-              Parquet, and loads it into BigQuery so that only genuine changes are recorded.
-            </p>
-            <ol class="ingest-steps">
-              <li>
-                Each item is kept intact in a JSON column, with no transformation at this stage.
-                DuckDB adds metadata to each row, such as an ID and the date of the crawl, and saves
-                an intermediate Parquet file to Cloud Storage.
-              </li>
-              <li>The Parquet file is loaded into a temporary table in BigQuery.</li>
-              <li>
-                The temp table is compared with the canonical table to find the items that changed:
-                those whose item JSON now has a different hash.
-              </li>
-              <li>
-                For each changed item, the canonical JSON value and last-changed timestamp are
-                updated and an event is published to Pub/Sub. The temp table is then cleaned up.
-              </li>
-            </ol>
-          </section>
-
-          <section
-            class="pipeline-section"
-            aria-labelledby="alphatax-heading"
-            style="--lane: #d97706; --lane-tint: #fffbeb"
-          >
-            <h2 id="alphatax-heading">Alphatax</h2>
-            <p class="cadence">Scheduled full-table copies, staggered across tables</p>
-            <p>
-              A particularly challenging source because of its legacy database structure. The tables
-              have no primary keys, and some columns hold large binary values of zipped data.
-            </p>
-            <p>
-              Change data capture with Datastream was tried first, but the very large values hit
-              server limits, which affected operational use of the database. That ruled out
-              Datastream, or any other CDC-based replication method.
-            </p>
-            <p>
-              Instead, an Airflow DAG copies the entire contents of each table to Cloud Storage in
-              Parquet format on a schedule and loads it into BigQuery. Each table's schedule is
-              staggered to spread the load on the database, and the SQL Server credentials are kept
-              in Google Secret Manager.
-            </p>
-          </section>
-
-          <section
-            class="pipeline-section"
-            aria-labelledby="cch-heading"
-            style="--lane: #0d9488; --lane-tint: #f0fdfa"
-          >
-            <h2 id="cch-heading">CCH Practice Management</h2>
-            <p class="cadence">Real-time replication, averaging a 9 second delay</p>
-            <p>
-              The practice management database runs on SQL Server hosted in Azure. Private
-              networking connects Google Cloud to Azure, and Google Datastream transfers data from
-              SQL Server to BigQuery in real time, with an average delay of 9 seconds.
-            </p>
-            <p>
-              The replicated raw tables then go through dbt modelling before they're used in
-              BigQuery. This data includes the client list, jobs and assignments, and financials
-              such as time booked, WIP, bills, debt and cash receipts.
-            </p>
-          </section>
-
-          <section
-            class="pipeline-section"
-            aria-labelledby="more-heading"
-            style="--lane: #4285f4; --lane-tint: #eef4ff"
-          >
-            <h2 id="more-heading">Bring this to your practice</h2>
-            <p>
-              These pipelines are part of a wider data warehouse. Read about the
-              <a href="warehouse.html">Accountancy Enterprise Data Warehouse</a> to see how a
-              project like this is delivered, or <a href="index.html">get in touch</a> to discuss
-              your sources.
-            </p>
-          </section>
-        </article>
       </main>
 
       <footer style="margin-top: 3.5rem; font-size: 0.8rem">
