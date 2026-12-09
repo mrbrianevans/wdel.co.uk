@@ -486,7 +486,7 @@ const nodes: NodeSpec[] = [
       title: "Pay run crawl",
       body: "Triggered by the Pub/Sub event published when a company's workflow stage changes to submitted. It crawls the final pay run details for that pay period and loads them through the same ingest_data task group.",
       points: [
-        "Events reach Airflow through the BigQuery table that Pub/Sub sinks into",
+        "Events reach Airflow through the events_log table that Pub/Sub sinks into BigQuery",
         "Submitted companies are picked up from that table in batches",
       ],
     },
@@ -629,7 +629,11 @@ const nodes: NodeSpec[] = [
       kicker: "Messaging",
       title: "Pub/Sub change events",
       body: "An event is published for every item whose content changed, so other processes can react to changes instead of polling for them.",
-      points: ["A company's workflow stage changing to submitted triggers the pay run crawl"],
+      points: [
+        "Every event is sunk into the events_log table in BigQuery",
+        "Events are also sunk into a Cloud Storage bucket as a full audit log",
+        "A company's workflow stage changing to submitted triggers the pay run crawl",
+      ],
     },
   }),
   {
@@ -694,9 +698,9 @@ const nodes: NodeSpec[] = [
   dataset({
     id: "ds-paycircle",
     y: 212,
-    h: 92,
+    h: 122,
     lanes: ["paycircle"],
-    name: "paycircle",
+    name: "paycircle_raw",
     info: {
       kicker: "BigQuery dataset",
       title: "PayCircle raw tables",
@@ -712,6 +716,11 @@ const nodes: NodeSpec[] = [
     kicker: "BigQuery table · PayCircle",
     title: "pay_runs",
     body: "Final pay run details for each submitted pay period.",
+  }),
+  row("row-events", 300, "paycircle", "events_log", {
+    kicker: "BigQuery table · PayCircle",
+    title: "events_log",
+    body: "Every change event published to Pub/Sub, sunk straight into BigQuery. The pay run crawl picks up submitted companies from here in batches.",
   }),
   dataset({
     id: "ds-alphatax",
@@ -824,14 +833,14 @@ const edges: EdgeSpec[] = [
   },
   { id: "diff-pubsub", d: "M 1036 310 L 1036 345", lanes: ["paycircle"], color: colors.event },
   {
-    id: "fan-1",
-    d: "M 1050 372 C 1072 372 1078 353 1100 353",
+    id: "events-sink",
+    d: "M 1050 372 C 1107 372 1107 312 1164 312",
     lanes: ["paycircle"],
     color: colors.event,
   },
-  { id: "fan-2", d: "M 1050 372 L 1100 372", lanes: ["paycircle"], color: colors.event },
+  { id: "fan-1", d: "M 1050 372 L 1100 372", lanes: ["paycircle"], color: colors.event },
   {
-    id: "fan-3",
+    id: "fan-2",
     d: "M 1050 372 C 1072 372 1078 391 1100 391",
     lanes: ["paycircle"],
     color: colors.event,
@@ -994,7 +1003,7 @@ function renderLabels(layer: SVGGElement): void {
     })
     .join("");
 
-  const fanEnds = [353, 372, 391]
+  const fanEnds = [372, 391]
     .map((y) => `<circle cx="1103" cy="${y}" r="3.5" fill="${colors.event}" opacity="0.6" />`)
     .join("");
   layer.innerHTML = `${markup}
@@ -1135,7 +1144,13 @@ async function ingestData(table: "companies" | "payruns", triggersPayRun: boolea
   });
   const toEvents = burst("diff-pubsub", changed, 160, { color: colors.event }).then(async () => {
     pulse("pubsub");
-    const fans = ["fan-1", "fan-2", "fan-3"].map((id) => travel(id, { duration: 650 }));
+    const fans = ["fan-1", "fan-2"].map((id) => travel(id, { duration: 650 }));
+    fans.push(
+      travel("events-sink", { duration: 900 }).then((packet) => {
+        pulse("row-events", 1100);
+        return packet;
+      }),
+    );
     // A submitted workflow stage arrives as a Pub/Sub event, which triggers the pay run crawl
     if (triggersPayRun) fans.push(travel("trigger", { color: colors.trigger, duration: 2600 }));
     await Promise.all(fans);
