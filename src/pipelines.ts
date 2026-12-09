@@ -302,7 +302,7 @@ const nodes: NodeSpec[] = [
       body: "Runs the batch ingestion pipelines as DAGs, with the schedules, retries and dependencies for each source.",
       points: [
         "Hourly PayCircle company crawl",
-        "PayCircle pay run crawl, triggered by data changes",
+        "PayCircle pay run crawl, triggered by change events",
         "Staggered Alphatax table copies",
       ],
     },
@@ -352,7 +352,7 @@ const nodes: NodeSpec[] = [
     info: {
       kicker: "Data warehouse",
       title: "BigQuery",
-      body: "Every pipeline lands here. Raw and canonical tables from each source sit alongside the dbt models built on top of them, ready for reporting, automations and AI.",
+      body: "Stores the raw data from every pipeline. dbt then stages and models it into marts used for reporting, automations and AI.",
     },
     markup: `<rect class="card-shadow" x="1150" y="152" width="222" height="662" rx="18" />
       <rect class="bq-bg" x="1150" y="150" width="222" height="662" rx="18" />
@@ -484,7 +484,11 @@ const nodes: NodeSpec[] = [
     info: {
       kicker: "Airflow DAG · PayCircle",
       title: "Pay run crawl",
-      body: "Triggered when a company's workflow stage changes to submitted. It crawls the final pay run details for that pay period and loads them through the same ingest_data task group.",
+      body: "Triggered by the Pub/Sub event published when a company's workflow stage changes to submitted. It crawls the final pay run details for that pay period and loads them through the same ingest_data task group.",
+      points: [
+        "Events reach Airflow through the BigQuery table that Pub/Sub sinks into",
+        "Submitted companies are picked up from that table in batches",
+      ],
     },
   }),
   chip({
@@ -562,7 +566,7 @@ const nodes: NodeSpec[] = [
     id: "step-duckdb",
     x: 756,
     logo: "duckdb",
-    lines: ["Wrap JSON", "+ metadata"],
+    lines: ["Wrap JSON", "with DuckDB"],
     info: {
       kicker: "ingest_data · step 1",
       title: "Wrap items with DuckDB",
@@ -573,7 +577,7 @@ const nodes: NodeSpec[] = [
     id: "step-parquet",
     x: 844,
     logo: "parquet",
-    lines: ["Parquet", "to GCS"],
+    lines: ["Parquet", "in GCS"],
     info: {
       kicker: "ingest_data · step 2",
       title: "Intermediate Parquet",
@@ -595,10 +599,10 @@ const nodes: NodeSpec[] = [
     id: "step-diff",
     x: 1020,
     glyph: "#",
-    lines: ["Hash diff", "+ merge"],
+    lines: ["Compare", "differences"],
     info: {
       kicker: "ingest_data · step 4",
-      title: "Diff by hash, then merge",
+      title: "Compare differences",
       body: "The temp table is compared with the canonical table using a hash of each item's JSON.",
       points: [
         "Changed items get their JSON and last-changed timestamp updated",
@@ -625,6 +629,7 @@ const nodes: NodeSpec[] = [
       kicker: "Messaging",
       title: "Pub/Sub change events",
       body: "An event is published for every item whose content changed, so other processes can react to changes instead of polling for them.",
+      points: ["A company's workflow stage changing to submitted triggers the pay run crawl"],
     },
   }),
   {
@@ -694,19 +699,19 @@ const nodes: NodeSpec[] = [
     name: "paycircle",
     info: {
       kicker: "BigQuery dataset",
-      title: "PayCircle canonical tables",
-      body: "One row per item, holding its latest JSON, a content hash and a last-changed timestamp. Only items whose content changed are updated.",
+      title: "PayCircle raw tables",
+      body: "Stores the raw JSON representation of data from PayCircle.",
     },
   }),
   row("row-companies", 240, "paycircle", "companies", {
     kicker: "BigQuery table · PayCircle",
     title: "companies",
-    body: "Canonical list of PayCircle client companies, refreshed hourly. A company's workflow stage changing to submitted triggers the pay run crawl.",
+    body: "The full list of client companies in PayCircle.",
   }),
   row("row-payruns", 270, "paycircle", "pay_runs", {
     kicker: "BigQuery table · PayCircle",
     title: "pay_runs",
-    body: "Final pay run details for each submitted pay period, loaded through the same change-tracking task group.",
+    body: "Final pay run details for each submitted pay period.",
   }),
   dataset({
     id: "ds-alphatax",
@@ -833,11 +838,11 @@ const edges: EdgeSpec[] = [
   },
   {
     id: "trigger",
-    d: "M 1053 310 L 1053 360 Q 1053 372 1041 372 L 432 372 Q 420 372 420 360 L 420 294",
+    d: "M 968 93 L 735 93 Q 723 93 723 105 L 723 360 Q 723 372 711 372 L 432 372 Q 420 372 420 360 L 420 294",
     lanes: ["paycircle"],
     color: colors.trigger,
     label: "workflow stage → submitted",
-    labelAt: 0.45,
+    labelAt: 0.75,
   },
 
   /* Alphatax */
@@ -1130,12 +1135,12 @@ async function ingestData(table: "companies" | "payruns", triggersPayRun: boolea
   });
   const toEvents = burst("diff-pubsub", changed, 160, { color: colors.event }).then(async () => {
     pulse("pubsub");
-    await Promise.all(["fan-1", "fan-2", "fan-3"].map((id) => travel(id, { duration: 650 })));
+    const fans = ["fan-1", "fan-2", "fan-3"].map((id) => travel(id, { duration: 650 }));
+    // A submitted workflow stage arrives as a Pub/Sub event, which triggers the pay run crawl
+    if (triggersPayRun) fans.push(travel("trigger", { color: colors.trigger, duration: 2600 }));
+    await Promise.all(fans);
   });
-  const trigger = triggersPayRun
-    ? wait(500).then(() => travel("trigger", { color: colors.trigger, duration: 2600 }))
-    : Promise.resolve();
-  await Promise.all([toTable, toEvents, trigger]);
+  await Promise.all([toTable, toEvents]);
 }
 
 async function crawl(dag: "companies" | "payruns", responses: number) {
