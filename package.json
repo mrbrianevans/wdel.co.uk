@@ -5,8 +5,8 @@
   "description": "Whetstone Data Engineering Ltd website",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "bun ./index.html ./warehouse.html ./companies-house.html",
-    "build": "bun build ./index.html ./warehouse.html ./companies-house.html --outdir=dist",
+    "dev": "bun ./index.html ./warehouse.html ./pipelines.html ./companies-house.html",
+    "build": "bun build ./index.html ./warehouse.html ./pipelines.html ./companies-house.html --outdir=dist",
     "format": "oxfmt",
     "typecheck": "tsc --build"
   },

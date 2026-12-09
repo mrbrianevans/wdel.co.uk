@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BigQuery ingestion pipelines | Whetstone Data Engineering Ltd</title>
+    <meta
+      name="description"
+      content="An animated look at three real ingestion pipelines into BigQuery, built for a UK accountancy practice: an hourly PayCircle API crawl, staggered Alphatax table copies and real-time CCH replication with Datastream."
+    />
+    <link rel="canonical" href="https://wdel.co.uk/pipelines.html" />
+    <link rel="stylesheet" href="src/styles.css" />
+    <link rel="stylesheet" href="src/pipelines.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <p><a href="index.html">Whetstone Data Engineering Ltd</a></p>
+        <h1>BigQuery ingestion pipelines</h1>
+        <p class="lede">
+          Three of the pipelines built for Menzies' enterprise data warehouse. Each source lands in
+          BigQuery, but each one needed a different approach.
+        </p>
+        <p>
+          This is a real implementation of the
+          <a href="warehouse.html">Accountancy Enterprise Data Warehouse</a>.
+        </p>
+      </header>
+
+      <main>
+        <figure class="pipeline-figure">
+          <div class="pipeline-scroll">
+            <div class="pipeline-stage">
+              <svg
+                id="pipeline-diagram"
+                viewBox="0 0 1400 840"
+                role="group"
+                aria-label="Animated diagram of three ingestion pipelines into BigQuery on Google Cloud: PayCircle via Airflow and the ingest_data task group, Alphatax via staggered Airflow table copies to Cloud Storage, and CCH Practice Management via Datastream from SQL Server on Azure, modelled with dbt"
+              ></svg>
+              <div class="pipeline-popover" aria-live="polite" hidden></div>
+            </div>
+          </div>
+          <ul class="lane-legend" aria-label="Highlight a pipeline">
+            <li>
+              <button
+                type="button"
+                data-lane-focus="paycircle"
+                aria-pressed="false"
+                style="--lane: #db2d72; --lane-tint: #fdf2f8"
+              >
+                <span class="swatch"></span>PayCircle <span class="cadence">hourly API crawl</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-lane-focus="alphatax"
+                aria-pressed="false"
+                style="--lane: #d97706; --lane-tint: #fffbeb"
+              >
+                <span class="swatch"></span>Alphatax
+                <span class="cadence">staggered full copies</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-lane-focus="cch"
+                aria-pressed="false"
+                style="--lane: #0d9488; --lane-tint: #f0fdfa"
+              >
+                <span class="swatch"></span>CCH <span class="cadence">real-time CDC</span>
+              </button>
+            </li>
+          </ul>
+          <figcaption class="pipeline-hint">
+            Hover over or tap any component for details.
+            <span class="scroll-hint">Scroll sideways to see the whole diagram.</span>
+            Simplified for clarity.
+          </figcaption>
+        </figure>
+      </main>
+
+      <footer style="margin-top: 3.5rem; font-size: 0.8rem">
+        <hr />
+        <p>
+          <a href="index.html">Back to Whetstone Data Engineering Ltd</a>
+        </p>
+        <p>
+          Copyright &copy; <span id="copyright-year">2026</span> Whetstone Data Engineering Ltd.
+          Company 16700825 registered in England and Wales.
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="src/pipelines.ts"></script>
+    <script src="src/index.ts"></script>
+  </body>
+</html>
