@@ -398,7 +398,7 @@ const nodes: NodeSpec[] = [
     title: "Alphatax",
     titleSize: 17,
     sub: "Legacy SQL Server",
-    lines: ["No primary keys", "Large zipped binary values"],
+    lines: ["No primary keys"],
     info: {
       kicker: "Source · SQL Server",
       title: "Alphatax",
